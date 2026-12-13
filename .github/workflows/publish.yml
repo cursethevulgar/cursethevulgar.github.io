@@ -22,16 +22,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extra files
+      - name: Replace HTML links placeholder
         env:
-          GH_TOKEN: ${{secrets.REPO_READ_TOKEN}}
+          TOOL_HTML_LINKS: ${{ vars.TOOL_HTML_LINKS }}
         run: |
-          gh repo clone cursethevulgar/knurl -- --depth=1
-          gh repo clone cursethevulgar/clean-clips -- --depth=1
-          gh repo clone cursethevulgar/svg2stl -- --depth=1
-          gh repo clone cursethevulgar/brainfuck-stepper -- --depth=1
-          gh repo clone cursethevulgar/webterm -- --depth=1
-        
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("index.html")
+          html = path.read_text()
+          placeholder = "<!-- TOOL_HTML_LINKS -->"
+          if html.count(placeholder) != 1:
+              raise SystemExit(f"Expected exactly one {placeholder!r} in {path}")
+          path.write_text(html.replace(placeholder, os.environ["TOOL_HTML_LINKS"], 1))
+          PY
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
